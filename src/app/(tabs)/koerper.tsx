@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { BodyFatEstimator } from '../../components/BodyFatEstimator';
+import { ConfirmSheet } from '../../components/ConfirmSheet';
 import { EnergyCard } from '../../components/EnergyCard';
 import { LineChart } from '../../components/LineChart';
 import { Button, C, Card, CardTitle, Chips, Field, GRADIENT_COOL, Hero, Muted, Rating, Stat, num, s } from '../../components/ui';
@@ -32,6 +33,7 @@ export default function KoerperScreen() {
   const [more, setMore] = useState(false);
   const [showFat, setShowFat] = useState(false);
   const [metric, setMetric] = useState<MetricKey>('weightKg');
+  const [pending, setPending] = useState<Omit<Measurement, 'id'> | null>(null);
 
   const latest = measurements[measurements.length - 1];
   // Letzter gespeicherter Wert je Maß – wird als Vorschlag angezeigt und von der Körperfett-Schätzung genutzt
@@ -62,9 +64,22 @@ export default function KoerperScreen() {
       const v = form[key];
       if (v && num(v) > 0) (m as unknown as Record<string, number>)[key] = num(v);
     }
-    addMeasurement(m);
+    setPending(m);
+  };
+
+  const confirmSave = () => {
+    if (!pending) return;
+    addMeasurement(pending);
+    setPending(null);
     setForm({});
   };
+
+  const pendingRows = pending
+    ? METRICS.filter(({ key }) => pending[key] != null).map(({ key, label, unit }) => ({
+        label: key === 'weightKg' && !num(form.weightKg ?? '') ? `${label} (letzter Wert)` : label,
+        value: `${fmt(pending[key] as number)} ${unit}`,
+      }))
+    : [];
 
   const metaOf = METRICS.find((x) => x.key === metric)!;
   const series = measurements.filter((m) => m[metric] != null).map((m) => ({ x: new Date(m.date).getTime(), y: m[metric] as number }));
@@ -85,6 +100,16 @@ export default function KoerperScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <ConfirmSheet
+          visible={!!pending}
+          title="Körperwerte speichern?"
+          icon="body"
+          color={C.accent}
+          rows={pendingRows}
+          note={`Eintrag für ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+          onConfirm={confirmSave}
+          onCancel={() => setPending(null)}
+        />
         <Hero colors={GRADIENT_COOL}>
           <Text style={[s.heroText, { color: '#FFFFFFCC' }]}>AKTUELLES GEWICHT</Text>
           <View style={[s.row, { alignItems: 'flex-end' }]}>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BarChart } from '../../components/LineChart';
 import { BodyMap } from '../../components/BodyMap';
+import { Greeting } from '../../components/Greeting';
 import { Button, C, Card, CardTitle, Chips, Hero, IconButton, Muted, RangeBar, Tile, s } from '../../components/ui';
 import { NewsCard } from '../../components/NewsCard';
 import { MUSCLES, type Muscle } from '../../data/exercises';
@@ -107,10 +108,9 @@ export default function TrainingScreen() {
     router.push(`/workout/${id}`);
   };
 
-  const hello = profile.name ? `Hallo ${profile.name}!` : 'Bereit fürs Training?';
-
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <Greeting name={profile.name} streak={streak} doneThisWeek={thisWeek.length} perWeek={profile.sessionsPerWeek} />
       {active ? (
         <Pressable onPress={() => router.push(`/workout/${active.id}`)}>
           <Hero>
@@ -128,7 +128,7 @@ export default function TrainingScreen() {
         </Pressable>
       ) : (
         <Hero>
-          <Text style={s.heroText}>{hello.toUpperCase()}</Text>
+          <Text style={s.heroText}>DEIN NÄCHSTES TRAINING</Text>
           <Text style={s.heroTitle}>{nextPlan ? `${activeProgram?.schedule && !activeProgram.schedule[todayIdx] ? 'Nächstes' : 'Heute'}: ${nextPlan.name}` : 'Leg deinen ersten Plan an'}</Text>
           {nextPlan && (
             <Text style={s.heroText} numberOfLines={2}>
