@@ -2,12 +2,14 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 import { Button, C, Card, H, Muted, s } from '../../components/ui';
-import { ARTICLES, CATEGORY_COLOR, pubmedUrl } from '../../data/articles';
+import { CATEGORY_COLOR, pubmedUrl } from '../../data/articles';
+import { useArticles } from '../../lib/news';
 import { useStore } from '../../lib/store';
 
 export default function ArticleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const markRead = useStore((st) => st.markArticleRead);
+  const ARTICLES = useArticles();
   const a = ARTICLES.find((x) => x.id === id);
 
   useEffect(() => {
