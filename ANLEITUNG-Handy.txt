@@ -1,0 +1,44 @@
+FitLab als App aufs Handy (kostenlos über GitHub Pages)
+=======================================================
+
+EINMALIG EINRICHTEN (ca. 10 Minuten)
+
+1. Konto anlegen: https://github.com/signup
+   Den Benutzernamen merkst du dir, er steht später in der Adresse der App.
+
+2. Neues Projekt anlegen: https://github.com/new
+   - Repository name: fitlab   (genau so, klein geschrieben)
+   - Public auswählen (nur dann ist GitHub Pages kostenlos)
+   - Haken bei "Add a README file" setzen
+   - "Create repository" klicken
+
+3. Doppelklick auf FitLab-fuers-Handy.bat
+   Am Ende öffnet sich der Ordner "docs-build".
+
+4. Hochladen: Im Projekt bei GitHub auf "Add file" > "Upload files".
+   Im Ordner "docs-build" alles markieren (Strg+A) und ins Browserfenster ziehen.
+   Unten auf "Commit changes" klicken und warten, bis alles hochgeladen ist.
+
+5. Einschalten: Im Projekt auf "Settings" > links "Pages".
+   Bei "Branch" main und "/ (root)" wählen, "Save".
+   Nach 1–2 Minuten erscheint oben die Adresse:
+   https://DEINNAME.github.io/fitlab/
+
+6. Aufs iPhone: Die Adresse in Safari öffnen > Teilen-Symbol > "Zum Home-Bildschirm".
+   FitLab startet dann wie eine App, im Vollbild und auch ohne Internet.
+
+UPDATE NACH ÄNDERUNGEN
+- Läuft jetzt automatisch über GitHub, nichts mehr hochladen.
+- Neue Änderungen erscheinen zuerst als Vorschau:
+  https://nico95bremm-app.github.io/fitlab/vorschau/
+  Erst nach deinem OK gehen sie in die echte App.
+- Auf dem Handy die App zweimal öffnen (einmal lädt sie im Hintergrund nach).
+
+WICHTIG ZU DEN DATEN
+- Deine Trainingsdaten liegen nur auf dem jeweiligen Gerät, nicht bei GitHub.
+  Handy und PC haben getrennte Daten.
+- Daten umziehen: Zahnrad oben rechts > Datensicherung > "Sicherung herunterladen",
+  die Datei aufs andere Gerät bringen (z. B. per Mail oder iCloud) und dort
+  "Datei auswählen" > "Einspielen".
+- Den Code kann jeder sehen, der die Adresse kennt (wegen "Public"),
+  deine Trainingsdaten aber nicht.
