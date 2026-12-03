@@ -463,6 +463,34 @@ export const PLAN_LIBRARY: ProgramTemplate[] = [
       { id: 'gl-o2', name: 'Oberkörper 2', exerciseIds: ['machine-ohp', 'chest-row', 'incline-db', 'face-pull', 'curl'], links: [3] },
     ],
   },
+  {
+    name: 'Oberkörper / Unterkörper / Ganzkörper',
+    description: 'Drei Tage: Oberkörper, Unterkörper und zum Wochenende ein Ganzkörper-Tag. So trifft jeder Muskel 2× pro Woche, obwohl du nur 3× trainierst.',
+    level: 'Alle',
+    equipment: 'Gemischt',
+    perWeek: 3,
+    weeks: 10,
+    schedule: ['Ober', '', 'Unter', '', 'Ganz', '', ''],
+    plans: [
+      { id: 'ulf-o', name: 'Oberkörper', exerciseIds: ['bench', 'pulldown', 'db-ohp', 'cable-row', 'lateral', 'curl', 'pushdown'], links: [5] },
+      { id: 'ulf-u', name: 'Unterkörper', exerciseIds: ['squat', 'rdl', 'leg-ext', 'leg-curl', 'calf', 'cable-crunch'], links: [2] },
+      { id: 'ulf-g', name: 'Ganzkörper', exerciseIds: ['legpress', 'incline-db', 'chest-row', 'hip-thrust', 'machine-ohp', 'hammer-curl', 'overhead-tri'], links: [5] },
+    ],
+  },
+  {
+    name: 'Maschinen Ober / Unter / Ganzkörper',
+    description: 'Dasselbe Prinzip komplett an Maschinen und Kabel: Oberkörper, Unterkörper, Ganzkörper. Jeder Muskel 2× pro Woche bei nur 3 Einheiten.',
+    level: 'Alle',
+    equipment: 'Maschinen',
+    perWeek: 3,
+    weeks: 10,
+    schedule: ['Ober', '', 'Unter', '', 'Ganz', '', ''],
+    plans: [
+      { id: 'mulf-o', name: 'Maschinen Oberkörper', exerciseIds: ['chest-press', 'pulldown-machine', 'machine-ohp', 'seated-row-machine', 'machine-lateral', 'curl-machine', 'tri-ext-machine'], links: [5] },
+      { id: 'mulf-u', name: 'Maschinen Unterkörper', exerciseIds: ['seated-legpress', 'leg-curl', 'leg-ext', 'hip-thrust-machine', 'standing-calf-machine', 'ab-machine'], links: [1] },
+      { id: 'mulf-g', name: 'Maschinen Ganzkörper', exerciseIds: ['hack-squat', 'incline-machine-press', 'chest-row', 'lying-leg-curl', 'fly', 'rear-delt-machine', 'cable-curl'], links: [4] },
+    ],
+  },
 ];
 
 /**
