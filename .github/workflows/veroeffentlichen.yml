@@ -1,0 +1,77 @@
+# Baut FitLab automatisch und veröffentlicht es auf GitHub Pages (Branch gh-pages).
+# - Push auf main          -> echte App:  https://nico95bremm-app.github.io/fitlab/
+# - Push auf jeden anderen Branch -> Vorschau: https://nico95bremm-app.github.io/fitlab/vorschau/
+#   (Vorschau speichert getrennt, die echten Daten bleiben unberührt.)
+name: Veröffentlichen
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', '**.txt', '**.bat']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pakete installieren
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests
+        run: npm test
+
+      - name: Ziel festlegen
+        id: ziel
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "base=/fitlab" >> "$GITHUB_OUTPUT"
+            echo "ordner=." >> "$GITHUB_OUTPUT"
+            echo "preview=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=/fitlab/vorschau" >> "$GITHUB_OUTPUT"
+            echo "ordner=vorschau" >> "$GITHUB_OUTPUT"
+            echo "preview=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Web-Version bauen
+        env:
+          CI: '1'
+          FITLAB_BASE: ${{ steps.ziel.outputs.base }}
+          EXPO_PUBLIC_FITLAB_PREVIEW: ${{ steps.ziel.outputs.preview }}
+        run: |
+          npx expo export --platform web --output-dir docs-build
+          node scripts/pwa.mjs docs-build "$FITLAB_BASE"
+
+      - name: Auf GitHub Pages veröffentlichen
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: docs-build
+          target-folder: ${{ steps.ziel.outputs.ordner }}
+          clean: true
+          clean-exclude: |
+            vorschau
+            vorschau/**
+          commit-message: "Veröffentlicht von ${{ github.ref_name }} (${{ github.sha }})"
+
+      - name: Adresse
+        run: |
+          if [ "${{ steps.ziel.outputs.preview }}" = "1" ]; then
+            echo "### Vorschau: https://nico95bremm-app.github.io/fitlab/vorschau/" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Live: https://nico95bremm-app.github.io/fitlab/" >> "$GITHUB_STEP_SUMMARY"
+          fi
