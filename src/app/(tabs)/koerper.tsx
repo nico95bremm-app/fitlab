@@ -45,7 +45,19 @@ export default function KoerperScreen() {
   const ratePct = rate != null && avgNow ? (rate / avgNow) * 100 : null;
 
   const todayKey = today();
-  const ci = checkins.find((c) => c.date === todayKey) ?? { date: todayKey };
+  const saved = checkins.find((c) => c.date === todayKey) ?? { date: todayKey };
+  // Tagesform wird erst nach Bestätigung gespeichert
+  const [ciDraft, setCiDraft] = useState<Partial<typeof saved>>({});
+  const [confirmCi, setConfirmCi] = useState(false);
+  const ci = { ...saved, ...ciDraft };
+  const ciChanged = Object.keys(ciDraft).some((k) => (ciDraft as Record<string, unknown>)[k] !== (saved as unknown as Record<string, unknown>)[k]);
+  const ciRows = [
+    ciDraft.sleepH !== undefined && { label: 'Schlaf', value: `${ci.sleepH} h` },
+    ciDraft.energy !== undefined && { label: 'Energie', value: `${ci.energy} von 5` },
+    ciDraft.soreness !== undefined && { label: 'Muskelkater', value: `${ci.soreness} von 5` },
+    ciDraft.stress !== undefined && { label: 'Stress', value: `${ci.stress} von 5` },
+    'steps' in ciDraft && { label: 'Schritte', value: ci.steps ? ci.steps.toLocaleString('de-DE') : 'keine' },
+  ].filter(Boolean) as { label: string; value: string }[];
   const readiness =
     ci.energy && ci.soreness && ci.sleepH
       ? Math.round(((ci.energy + (6 - ci.soreness) + (ci.stress ? 6 - ci.stress : 3) + Math.min(5, Math.max(1, ci.sleepH - 3))) / 20) * 100)
@@ -146,21 +158,21 @@ export default function KoerperScreen() {
           <Chips
             options={[5, 6, 7, 8, 9, 10].map((h) => ({ value: h, label: h === 5 ? '≤5 h' : h === 10 ? '10+ h' : `${h} h` }))}
             value={ci.sleepH ?? null}
-            onChange={(v) => upsertCheckin({ date: todayKey, sleepH: v })}
+            onChange={(v) => setCiDraft((d) => ({ ...d, sleepH: v }))}
             color={C.purple}
           />
           <Text style={s.label}>Energie</Text>
-          <Rating value={ci.energy} onChange={(v) => upsertCheckin({ date: todayKey, energy: v })} labels={['platt', 'top fit']} />
+          <Rating value={ci.energy} onChange={(v) => setCiDraft((d) => ({ ...d, energy: v }))} labels={['platt', 'top fit']} />
           <Text style={s.label}>Muskelkater</Text>
-          <Rating value={ci.soreness} onChange={(v) => upsertCheckin({ date: todayKey, soreness: v })} color={C.danger} labels={['keiner', 'stark']} />
+          <Rating value={ci.soreness} onChange={(v) => setCiDraft((d) => ({ ...d, soreness: v }))} color={C.danger} labels={['keiner', 'stark']} />
           <Text style={s.label}>Stress</Text>
-          <Rating value={ci.stress} onChange={(v) => upsertCheckin({ date: todayKey, stress: v })} color={C.warn} labels={['entspannt', 'sehr hoch']} />
+          <Rating value={ci.stress} onChange={(v) => setCiDraft((d) => ({ ...d, stress: v }))} color={C.warn} labels={['entspannt', 'sehr hoch']} />
           <Field
             label="Schritte heute"
             defaultValue={ci.steps ? String(ci.steps) : ''}
             keyboardType="number-pad"
             placeholder="optional"
-            onChangeText={(txt) => upsertCheckin({ date: todayKey, steps: Math.round(num(txt)) || undefined })}
+            onChangeText={(txt) => setCiDraft((d) => ({ ...d, steps: Math.round(num(txt)) || undefined }))}
           />
           {readiness != null && (
             <Muted style={{ fontSize: 13 }}>
@@ -171,6 +183,21 @@ export default function KoerperScreen() {
                   : 'Eher schwacher Tag – weniger Sätze oder ein Gang zurück sind heute klug.'}
             </Muted>
           )}
+          {ciChanged && <Button title="Tagesform speichern" icon="save-outline" onPress={() => setConfirmCi(true)} />}
+          <ConfirmSheet
+            visible={confirmCi}
+            title="Tagesform speichern?"
+            icon="sunny"
+            color={C.warn}
+            rows={ciRows}
+            note={`Für heute, ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+            onConfirm={() => {
+              upsertCheckin({ ...ciDraft, date: todayKey });
+              setCiDraft({});
+              setConfirmCi(false);
+            }}
+            onCancel={() => setConfirmCi(false)}
+          />
         </Card>
 
         <Card>

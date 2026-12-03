@@ -16,8 +16,9 @@ import {
   type Goal,
 } from '../lib/calories';
 import { fmt } from '../lib/progression';
-import { useStore } from '../lib/store';
-import { C, Card, CardTitle, Chips, Field, Muted, num, s } from './ui';
+import { useStore, type Profile } from '../lib/store';
+import { ConfirmSheet } from './ConfirmSheet';
+import { Button, C, Card, CardTitle, Chips, Field, Muted, num, s } from './ui';
 
 const GOALS: { goal: Goal; icon: 'trending-down' | 'remove' | 'trending-up'; color: string }[] = [
   { goal: 'cut', icon: 'trending-down', color: C.warn },
@@ -26,6 +27,23 @@ const GOALS: { goal: Goal; icon: 'trending-down' | 'remove' | 'trending-up'; col
 ];
 const MACRO_COLOR = { protein: '#F2665C', fat: '#F5B84C', carbs: '#5AA9FF' };
 const kcalStr = (n: number) => n.toLocaleString('de-DE');
+
+// Beschriftung für das Bestätigungs-Popup
+const PROFILE_LABELS: Partial<Record<keyof Profile, { label: string; show: (v: never) => string }>> = {
+  sex: { label: 'Geschlecht', show: (v: string) => (v === 'w' ? 'Frau' : 'Mann') },
+  goal: { label: 'Ziel', show: (v: Goal) => GOAL_LABEL[v] },
+  cutRate: { label: 'Abnehm-Tempo', show: (v: number) => `${fmt(v)} % pro Woche` },
+  bulkSurplus: { label: 'Überschuss', show: (v: number) => `+${v} kcal/Tag` },
+  stepsPerDay: { label: 'Schritte pro Tag', show: (v?: number) => (v ? kcalStr(v) : 'keine Angabe') },
+  trainingMet: { label: 'Trainingsintensität', show: (v: number) => TRAINING_INTENSITY.find((x) => x.value === v)?.label ?? String(v) },
+  cardioMinutes: { label: 'Ausdauer pro Woche', show: (v: number) => (v ? `${v} min` : 'keine') },
+  cardioMet: { label: 'Ausdauer-Art', show: (v: number) => CARDIO_TYPES.find((x) => x.value === v)?.label ?? String(v) },
+  birthYear: { label: 'Geburtsjahr', show: (v: number) => String(v) },
+  heightCm: { label: 'Größe', show: (v: number) => `${fmt(v)} cm` },
+  pal: { label: 'Alltagsaktivität', show: (v: number) => PAL_OPTIONS.find((x) => x.value === v)?.label ?? String(v) },
+  sessionsPerWeek: { label: 'Krafttraining', show: (v: number) => `${v}× pro Woche` },
+  sessionMinutes: { label: 'Trainingsdauer', show: (v: number) => `${v} min` },
+};
 
 function Toggle({ open, onPress, label, color = C.blue }: { open: boolean; onPress: () => void; label: string; color?: string }) {
   return (
@@ -50,11 +68,40 @@ function Row({ label, value, hint }: { label: string; value: string; hint?: stri
 
 /** Kalorienumsatz, Ziele (Abnehmen/Halten/Aufbau) und Nährstoffempfehlung. */
 export function EnergyCard() {
-  const { profile: rawProfile, setProfile, measurements, checkins } = useStore();
+  const { profile: storedProfile, setProfile: saveProfile, measurements, checkins } = useStore();
+  // Änderungen werden sofort im Rechner angezeigt, aber erst nach Bestätigung gespeichert
+  const [draft, setDraft] = useState<Partial<Profile>>({});
+  const [confirm, setConfirm] = useState(false);
+  const setProfile = (p: Partial<Profile>) => setDraft((d) => ({ ...d, ...p }));
+  const changedKeys = (Object.keys(draft) as (keyof Profile)[]).filter((k) => draft[k] !== storedProfile[k]);
+  const rawProfile = { ...storedProfile, ...draft };
   const profile = { ...rawProfile, goal: (['cut', 'maintain', 'bulk'] as Goal[]).includes(rawProfile.goal) ? rawProfile.goal : 'maintain' };
   const [showMicros, setShowMicros] = useState(false);
   const [showPrecise, setShowPrecise] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
+  const saveUi = (
+    <>
+        {changedKeys.length > 0 && <Button title="Änderungen speichern" icon="save-outline" onPress={() => setConfirm(true)} />}
+        <ConfirmSheet
+          visible={confirm}
+          title="Angaben speichern?"
+          icon="flame"
+          color={C.accent}
+          rows={changedKeys.map((k) => {
+            const l = PROFILE_LABELS[k];
+            return { label: l?.label ?? k, value: l ? (l.show as (v: unknown) => string)(draft[k]) : String(draft[k]) };
+          })}
+          note="Damit rechnet FitLab ab jetzt deinen Kalorienbedarf."
+          onConfirm={() => {
+            saveProfile(Object.fromEntries(changedKeys.map((k) => [k, draft[k]])) as Partial<Profile>);
+            setDraft({});
+            setConfirm(false);
+          }}
+          onCancel={() => setConfirm(false)}
+        />
+    </>
+  );
 
   const latest = measurements[measurements.length - 1];
   const measuredFat = [...measurements].reverse().find((m) => m.bodyFatPct != null)?.bodyFatPct;
@@ -78,6 +125,7 @@ export function EnergyCard() {
           onChange={(v) => setProfile({ sex: v })}
           color={C.blue}
         />
+        {saveUi}
         <Muted>Trag unten dein aktuelles Gewicht ein, dann berechne ich Umsatz, Kalorienziele und Nährstoffe.</Muted>
       </Card>
     );
@@ -345,6 +393,7 @@ export function EnergyCard() {
           <Chips options={[45, 60, 75, 90, 120].map((n) => ({ value: n, label: `${n} min` }))} value={profile.sessionMinutes} onChange={(v) => setProfile({ sessionMinutes: v })} />
         </View>
       )}
+      {saveUi}
       <Muted style={{ fontSize: 12 }}>
         Formeln sind Schätzungen (±10 %). Bleibt dein 7-Tage-Schnitt bei „Halten“ 2–3 Wochen stabil, kennst du deinen echten Bedarf.
       </Muted>
