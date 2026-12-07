@@ -66,7 +66,7 @@ export default function LogScreen() {
                 const on = p.id === planId;
                 return (
                   <Pressable key={p.id} onPress={() => pickPlan(p.id)} style={[s.chip, on && { backgroundColor: C.blue, borderColor: C.blue }]}>
-                    <Text style={[s.chipText, on && { color: '#071526' }]}>{p.name}</Text>
+                    <Text style={[s.chipText, on && { color: C.onAccent }]}>{p.name}</Text>
                   </Pressable>
                 );
               })}

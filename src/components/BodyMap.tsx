@@ -4,10 +4,10 @@ import Svg, { Defs, Ellipse, G, LinearGradient, Path, Stop, Text as SvgText } fr
 import type { Muscle } from '../data/exercises';
 import { C } from './ui';
 
-const SKIN = '#2A303A';
-const SKIN_EDGE = '#3A414D';
-const NEUTRAL = '#333A46'; // Muskeln ohne eigene Gruppe (Unterarme, Adduktoren …)
-const LINE = '#0E1116';
+const SKIN = C.skin;
+const SKIN_EDGE = C.skinEdge;
+const NEUTRAL = C.skinNeutral; // Muskeln ohne eigene Gruppe (Unterarme, Adduktoren …)
+const LINE = C.skinLine;
 
 // Farbskala: grün (wenig) → gelb → orange → rot (sehr stark)
 const STOPS: [number, [number, number, number]][] = [
@@ -140,7 +140,7 @@ function Figure({
                   d={d}
                   fill={r.muscle ? muscleColor(values[r.muscle] ?? 0, full) : NEUTRAL}
                   opacity={r.muscle ? 1 : 0.7}
-                  stroke={active ? '#FFFFFF' : LINE}
+                  stroke={active ? C.text : LINE}
                   strokeWidth={active ? 1.8 : 0.9}
                   onPress={r.muscle ? () => onSelect(r.muscle as Muscle) : undefined}
                 />

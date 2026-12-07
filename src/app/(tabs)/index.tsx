@@ -7,6 +7,7 @@ import { BodyMap } from '../../components/BodyMap';
 import { Greeting } from '../../components/Greeting';
 import { Button, C, Card, CardTitle, Chips, Hero, IconButton, Muted, RangeBar, Tile, s } from '../../components/ui';
 import { NewsCard } from '../../components/NewsCard';
+import { LevelCard, NextWorkoutCard, TipCard, WeekCheck, WeekReviewCard } from '../../components/HomeCards';
 import { MUSCLES, type Muscle } from '../../data/exercises';
 import { showAlert } from '../../lib/alert';
 import { elapsed } from '../../lib/format';
@@ -127,33 +128,14 @@ export default function TrainingScreen() {
           </Hero>
         </Pressable>
       ) : (
-        <Hero>
-          <Text style={s.heroText}>DEIN NÄCHSTES TRAINING</Text>
-          <Text style={s.heroTitle}>{nextPlan ? `${activeProgram?.schedule && !activeProgram.schedule[todayIdx] ? 'Nächstes' : 'Heute'}: ${nextPlan.name}` : 'Leg deinen ersten Plan an'}</Text>
-          {nextPlan && (
-            <Text style={s.heroText} numberOfLines={2}>
-              {nextPlan.exerciseIds.map(exName).join(' · ')}
-            </Text>
-          )}
-          <Pressable
-            onPress={() => (nextPlan ? start(nextPlan.id) : start())}
-            style={({ pressed }) => ({
-              backgroundColor: '#04140C',
-              borderRadius: 14,
-              paddingVertical: 13,
-              alignItems: 'center',
-              flexDirection: 'row',
-              justifyContent: 'center',
-              gap: 8,
-              opacity: pressed ? 0.8 : 1,
-              marginTop: 4,
-            })}
-          >
-            <Ionicons name="play" size={18} color={C.accent} />
-            <Text style={{ color: C.accent, fontWeight: '800', fontSize: 16 }}>{nextPlan ? 'Training starten' : 'Freies Training'}</Text>
-          </Pressable>
-        </Hero>
+        <NextWorkoutCard
+          plan={nextPlan}
+          label={activeProgram?.schedule && !activeProgram.schedule[todayIdx] ? 'Nächstes' : 'Heute'}
+          onStart={() => (nextPlan ? start(nextPlan.id) : start())}
+        />
       )}
+
+      <WeekReviewCard />
 
       <View style={[s.row, { alignItems: 'stretch' }]}>
         <Tile icon="calendar" value={`${thisWeek.length}/${profile.sessionsPerWeek}`} label="Einheiten" />
@@ -166,6 +148,20 @@ export default function TrainingScreen() {
           color={C.purple}
         />
       </View>
+
+      <LevelCard />
+
+      {!activeProgram && finished.length < 6 && (
+        <Pressable onPress={() => router.push('/templates?level=Einsteiger')}>
+          <Card style={{ borderColor: C.purple + '66' }}>
+            <CardTitle icon="school" title="Neu hier? Starte mit einem Programm" color={C.purple} />
+            <Muted>
+              Fertige Einsteiger-Programme mit Erklärung, warum sie funktionieren: z. B. Ganzkörper 3× oder Ober-/Unterkörper 4× pro Woche.
+            </Muted>
+            <Text style={{ color: C.purple, fontWeight: '700' }}>Programme ansehen →</Text>
+          </Card>
+        </Pressable>
+      )}
 
       {activeProgram && (
         <Card>
@@ -238,15 +234,17 @@ export default function TrainingScreen() {
             ['calendar', 'Kalender', '/calendar', C.accent2],
             ['trending-up', 'Fortschritt', '/progress', C.accent],
             ['trophy', 'Rekorde', '/progress?tab=rekorde', C.warn],
+            ['ribbon', 'Abzeichen', '/progress?tab=erfolge', C.accent],
+            ['sparkles', 'Dein Jahr', '/year', C.pink],
             ['camera', 'Fotos', '/photos', C.pink],
-            ['calculator', '1RM-Rechner', '/calculator', C.blue],
+            ['calculator', '1RM', '/calculator', C.blue],
           ] as const
         ).map(([icon, label, href, color]) => (
           <Pressable
             key={label}
             onPress={() => router.push(href)}
             style={({ pressed }) => ({
-              width: '31%',
+              width: '22%',
               flexGrow: 1,
               backgroundColor: C.card,
               borderRadius: 16,
@@ -261,48 +259,38 @@ export default function TrainingScreen() {
             <View style={[s.iconBubble, { backgroundColor: color + '22' }]}>
               <Ionicons name={icon} size={18} color={color} />
             </View>
-            <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: C.text, fontWeight: '700', fontSize: 12 }} numberOfLines={1}>
+              {label}
+            </Text>
           </Pressable>
         ))}
       </View>
 
+      <TipCard />
+
       <NewsCard />
 
       <Card>
-        <CardTitle icon="body" title="Muskel-Karte" color={C.accent} />
-        <Chips
-          options={[
-            { value: 7, label: 'Letzte 7 Tage' },
-            { value: 28, label: 'Ø pro Woche (4 Wochen)' },
-          ]}
-          value={period}
-          onChange={setPeriod}
-        />
-        <BodyMap values={perMuscle.total} full={VOLUME_TARGET.max} describe={describeMuscle} />
-        <Muted style={{ fontSize: 12 }}>
-          Jede Übung belastet mehrere Muskeln unterschiedlich stark (z. B. Bankdrücken: Brust 100 %, Trizeps 60 %, Schulter 50 %). Sätze nahe am
-          Muskelversagen zählen voller als lockere. Rot = 20+ effektive Sätze pro Woche.
-        </Muted>
+        <CardTitle icon="body" title="Wochen-Check" color={C.accent} />
+        <WeekCheck />
         <Pressable onPress={() => setShowBars(!showBars)} style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ color: C.blue, fontWeight: '600' }}>{showBars ? 'Balken ausblenden' : 'Alle Muskeln als Balken'}</Text>
+          <Text style={{ color: C.blue, fontWeight: '600' }}>{showBars ? 'Körperkarte ausblenden' : 'Körperkarte anzeigen'}</Text>
           <Ionicons name={showBars ? 'chevron-up' : 'chevron-down'} size={18} color={C.blue} />
         </Pressable>
         {showBars && (
           <>
-            <Muted style={{ fontSize: 13 }}>
-              Grüner Bereich = {VOLUME_TARGET.min}–{VOLUME_TARGET.max} effektive Sätze pro Woche.
+            <Chips
+              options={[
+                { value: 7, label: 'Letzte 7 Tage' },
+                { value: 28, label: 'Ø pro Woche (4 Wochen)' },
+              ]}
+              value={period}
+              onChange={setPeriod}
+            />
+            <BodyMap values={perMuscle.total} full={VOLUME_TARGET.max} describe={describeMuscle} />
+            <Muted style={{ fontSize: 12 }}>
+              Tippe auf einen Muskel für Details. Grün = wenig, Rot = sehr viel (20+ Sätze pro Woche). Übungen zählen für mehrere Muskeln.
             </Muted>
-            {MUSCLES.map((m) => (
-              <View key={m} style={[s.row, { gap: 8 }]}>
-                <Text style={{ color: C.text, width: 88, fontSize: 13 }}>{m}</Text>
-                <View style={{ flex: 1 }}>
-                  <RangeBar value={perMuscle.total[m]} min={VOLUME_TARGET.min} max={VOLUME_TARGET.max} scale={26} />
-                </View>
-                <Text style={{ color: C.muted, width: 32, textAlign: 'right', fontSize: 13, fontVariant: ['tabular-nums'] }}>
-                  {Number.isInteger(perMuscle.total[m]) ? perMuscle.total[m] : perMuscle.total[m].toFixed(1).replace('.', ',')}
-                </Text>
-              </View>
-            ))}
           </>
         )}
       </Card>

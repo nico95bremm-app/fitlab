@@ -7,12 +7,25 @@ import { fmt, workingSets } from '../../lib/progression';
 import { muscleLoad, personalRecords, workoutTotals } from '../../lib/stats';
 import { BodyMap } from '../../components/BodyMap';
 import { useStore } from '../../lib/store';
+import { achievements, bestByExercise } from '../../lib/progress';
+import { levelFor, prsPerWorkout, totalPoints, workoutPoints } from '../../lib/motivation';
+import type { IconName } from '../../components/ui';
 
 export default function SummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { workouts, exercises, deleteWorkout } = useStore();
+  const { workouts, exercises, deleteWorkout, measurements, profile } = useStore();
   const w = workouts.find((x) => x.id === id);
   if (!w) return <Muted>Einheit nicht gefunden.</Muted>;
+
+  // Punkte und neue Abzeichen durch diese Einheit
+  const others = workouts.filter((x) => x.id !== w.id);
+  const points = workoutPoints(w, prsPerWorkout(workouts)[w.id] ?? 0);
+  const total = totalPoints(workouts);
+  const lvNow = levelFor(total);
+  const levelUp = lvNow.level > levelFor(total - points).level;
+  const bw = measurements.at(-1)?.weightKg;
+  const doneBefore = new Set(achievements(others, bestByExercise(others), bw, profile.sessionsPerWeek).filter((a) => a.done).map((a) => a.id));
+  const newBadges = achievements(workouts, bestByExercise(workouts), bw, profile.sessionsPerWeek).filter((a) => a.done && !doneBefore.has(a.id));
 
   const t = workoutTotals(w);
   const prs = personalRecords(workouts, w.id);
@@ -39,6 +52,31 @@ export default function SummaryScreen() {
         <Tile icon="barbell" value={t.volume >= 1000 ? `${(t.volume / 1000).toFixed(1).replace('.', ',')} t` : `${Math.round(t.volume)} kg`} label="Volumen" />
       </View>
 
+      {points > 0 && (
+        <Card style={{ borderColor: (levelUp || newBadges.length ? C.warn : C.accent) + '88' }}>
+          <View style={[s.row, { justifyContent: 'space-between' }]}>
+            <CardTitle icon="star" title={levelUp ? `Level-Aufstieg: ${lvNow.name}! 🎉` : `+${points} Punkte`} color={levelUp ? C.warn : C.accent} />
+            {levelUp && <Text style={{ color: C.accent, fontWeight: '800' }}>+{points}</Text>}
+          </View>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: C.cardAlt, overflow: 'hidden' }}>
+            <View style={{ height: '100%', width: `${Math.round(lvNow.progress * 100)}%`, backgroundColor: C.accent }} />
+          </View>
+          <Muted style={{ fontSize: 12 }}>
+            Level {lvNow.level + 1} „{lvNow.name}“ · {lvNow.points.toLocaleString('de-DE')} Punkte
+            {lvNow.next != null ? ` · noch ${(lvNow.next - lvNow.points).toLocaleString('de-DE')} bis ${lvNow.nextName}` : ''}
+          </Muted>
+          {newBadges.map((a) => (
+            <View key={a.id} style={[s.row, { backgroundColor: C.cardAlt, borderRadius: 12, padding: 10 }]}>
+              <Ionicons name={a.icon as IconName} size={20} color={C.warn} />
+              <View style={{ flex: 1 }}>
+                <Text style={[s.text, { fontWeight: '800' }]}>Neues Abzeichen: {a.title}</Text>
+                <Muted style={{ fontSize: 12 }}>{a.text}</Muted>
+              </View>
+            </View>
+          ))}
+        </Card>
+      )}
+
       <Card>
         <CardTitle icon="body" title="Belastete Muskeln" color={C.accent} />
         <BodyMap
@@ -57,7 +95,7 @@ export default function SummaryScreen() {
       </Card>
 
       {prs.length > 0 && (
-        <Card style={{ borderColor: '#5A3A12' }}>
+        <Card style={{ borderColor: C.warnDim }}>
           <CardTitle icon="trophy" title="Persönliche Rekorde" color={C.warn} />
           {prs.map((p) => (
             <View key={p.exerciseId} style={[s.row, { justifyContent: 'space-between' }]}>

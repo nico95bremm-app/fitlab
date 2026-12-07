@@ -3,27 +3,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
-export const C = {
-  bg: '#0A0C0F',
-  card: '#14171C',
-  cardAlt: '#1C2027',
-  cardHi: '#232831',
-  border: '#262B33',
-  text: '#F3F5F8',
-  muted: '#8E98A6',
-  accent: '#3DDC97',
-  accent2: '#22B8CF',
-  accentDim: '#173B2C',
-  warn: '#F5B84C',
-  danger: '#F2665C',
-  blue: '#5AA9FF',
-  purple: '#A78BFA',
-  pink: '#F472B6',
-};
+import { C } from '../lib/theme';
+
+export { C };
 
 export const GRADIENT = [C.accent, C.accent2] as const;
 export const GRADIENT_WARM = ['#F59E0B', '#F2665C'] as const;
 export const GRADIENT_COOL = ['#6366F1', '#22B8CF'] as const;
+export const GRADIENT_PURPLE = ['#6366F1', '#A78BFA'] as const;
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -101,7 +88,7 @@ export function Button({
   icon?: IconName;
   style?: ViewStyle;
 }) {
-  const fg = variant === 'primary' ? '#04140C' : variant === 'danger' ? C.danger : variant === 'ghost' ? C.blue : C.text;
+  const fg = variant === 'primary' ? C.onAccent : variant === 'danger' ? C.danger : variant === 'ghost' ? C.blue : C.text;
   const content = (
     <View style={[s.row, { gap: 8, justifyContent: 'center' }]}>
       {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
@@ -117,7 +104,7 @@ export function Button({
       </Pressable>
     );
   }
-  const bg = variant === 'danger' ? '#2A1616' : variant === 'ghost' ? 'transparent' : C.cardAlt;
+  const bg = variant === 'danger' ? C.dangerDim : variant === 'ghost' ? 'transparent' : C.cardAlt;
   return (
     <Pressable
       onPress={onPress}
@@ -186,7 +173,7 @@ export function Chips<T extends string | number>({
             onPress={() => onChange(o.value)}
             style={[s.chip, active && { backgroundColor: color, borderColor: color }]}
           >
-            <Text style={[s.chipText, active && { color: '#04140C' }]}>{o.label}</Text>
+            <Text style={[s.chipText, active && { color: C.onAccent }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -227,7 +214,7 @@ export function Rating({
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: on ? '#04140C' : C.muted, fontWeight: '700' }}>{n}</Text>
+              <Text style={{ color: on ? C.onAccent : C.muted, fontWeight: '700' }}>{n}</Text>
             </Pressable>
           );
         })}
@@ -335,6 +322,6 @@ export const s = StyleSheet.create({
   tile: { flex: 1, backgroundColor: C.cardAlt, borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: C.border },
   tileValue: { color: C.text, fontSize: 20, fontWeight: '800' },
   tileLabel: { color: C.muted, fontSize: 12, fontWeight: '600' },
-  heroTitle: { color: '#04140C', fontSize: 22, fontWeight: '800' },
-  heroText: { color: '#04140CCC', fontSize: 14, fontWeight: '600' },
+  heroTitle: { color: C.onAccent, fontSize: 22, fontWeight: '800' },
+  heroText: { color: C.onAccent + 'CC', fontSize: 14, fontWeight: '600' },
 });

@@ -35,7 +35,7 @@ export default function ArticleScreen() {
         ))}
       </Card>
 
-      <Card style={{ borderColor: C.accentDim, backgroundColor: '#13231C' }}>
+      <Card style={{ borderColor: C.accentDim, backgroundColor: C.accentDim }}>
         <H>Für dein Training</H>
         <Text style={s.text}>{a.practice}</Text>
       </Card>

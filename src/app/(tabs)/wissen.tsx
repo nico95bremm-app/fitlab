@@ -68,7 +68,7 @@ export default function WissenScreen() {
                 <Ionicons name="checkmark-done" size={16} color={C.muted} />
               ) : (
                 <View style={{ backgroundColor: C.accent, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}>
-                  <Text style={{ color: '#04140C', fontSize: 10, fontWeight: '800' }}>NEU</Text>
+                  <Text style={{ color: C.onAccent, fontSize: 10, fontWeight: '800' }}>NEU</Text>
                 </View>
               )}
             </View>

@@ -41,6 +41,18 @@ export interface Profile {
   trainingMet: number;
   cardioMinutes: number; // pro Woche
   cardioMet: number;
+  /** Aufwärmsätze bei Grundübungen automatisch vorschlagen */
+  autoWarmup: boolean;
+  /** Große Tasten im Training */
+  bigButtons: boolean;
+  /** Bildschirm bleibt während des Trainings an */
+  keepAwake: boolean;
+  /** Erinnerungen an Trainingstage */
+  remindersOn: boolean;
+  /** Trainingstage für Erinnerungen, 0 = Montag … 6 = Sonntag */
+  reminderDays: number[];
+  /** Uhrzeit, z. B. "18:00" */
+  reminderTime: string;
 }
 
 export interface Measurement {
@@ -139,6 +151,8 @@ interface State {
   exerciseNotes: Record<string, string>;
   photos: Photo[];
   activeProgram: ActiveProgram | null;
+  /** Wochenrückblick dieser Woche (Montag als YYYY-MM-DD) wurde weggeklickt */
+  reviewDismissed: string | null;
 
   setProfile: (p: Partial<Profile>) => void;
   addMeasurement: (m: Omit<Measurement, 'id'>) => void;
@@ -176,6 +190,7 @@ interface State {
   deletePhoto: (id: string) => void;
   startProgram: (p: { name: string; weeks: number; perWeek: number; plans: Plan[]; schedule?: string[] }) => void;
   endProgram: () => void;
+  dismissReview: (weekKey: string) => void;
 
   exportData: () => BackupData;
   importData: (d: BackupData) => void;
@@ -199,16 +214,24 @@ export function exerciseHistory(workouts: Workout[], exerciseId: string, exclude
     );
 }
 
-function prefillSets(ex: Exercise, workouts: Workout[], done = false): SetLog[] {
+/** Aufwärmsätze für eine Übung (nur Grundübungen mit genug Gewicht). */
+export function warmupsFor(ex: Exercise | undefined, workWeight: number, barWeight: number): SetLog[] {
+  if (!ex || ex.type !== 'compound' || workWeight <= 0) return [];
+  const minW = ex.equipment === 'Langhantel' ? barWeight : 5;
+  return warmupSets(workWeight, ex.increment ?? 2.5, minW).map((x) => ({ ...x, rir: null, done: false, warmup: true }));
+}
+
+function prefillSets(ex: Exercise, workouts: Workout[], done = false, warmups?: { barWeight: number }): SetLog[] {
   const hist = exerciseHistory(workouts, ex.id).map((h) => h.sets);
   const sug = suggestNext(hist, ex);
-  return Array.from({ length: ex.sets }, () => ({
+  const pre = warmups && sug ? warmupsFor(ex, sug.weight, warmups.barWeight) : [];
+  return [...pre, ...Array.from({ length: ex.sets }, () => ({
     weight: sug?.weight ?? 0,
     reps: sug?.targetReps ?? ex.repMin,
     rir: null,
     // Nachgetragen: mit Vorschlag gleich abgehakt; ohne frühere Daten erst nach Eingabe abhaken
     done: done && !!sug,
-  }));
+  }))];
 }
 
 /** Supersatz-Kopplungen eines Plans auf die Einträge übertragen (fehlende Übungen werden übersprungen). */
@@ -256,6 +279,12 @@ const DEFAULT_PROFILE: Profile = {
   trainingMet: 5,
   cardioMinutes: 0,
   cardioMet: 5,
+  autoWarmup: true,
+  bigButtons: true,
+  keepAwake: true,
+  remindersOn: false,
+  reminderDays: [0, 2, 4],
+  reminderTime: '18:00',
 };
 
 const initialData = () => ({
@@ -270,6 +299,7 @@ const initialData = () => ({
   exerciseNotes: {} as Record<string, string>,
   photos: [] as Photo[],
   activeProgram: null as ActiveProgram | null,
+  reviewDismissed: null as string | null,
 });
 
 /** Neue Standardübungen ergänzen und fehlende Felder (Muskeln, Pausen) bei alten ergänzen. */
@@ -327,7 +357,7 @@ export const useStore = create<State>()(
         const entries: WorkoutEntry[] = (plan?.exerciseIds ?? [])
           .map((id) => s.exercises.find((e) => e.id === id))
           .filter((e): e is Exercise => !!e)
-          .map((e) => ({ exerciseId: e.id, sets: prefillSets(e, s.workouts) }) as WorkoutEntry);
+          .map((e) => ({ exerciseId: e.id, sets: prefillSets(e, s.workouts, false, s.profile.autoWarmup ? s.profile : undefined) }) as WorkoutEntry);
         applyLinks(entries, plan?.exerciseIds ?? [], plan?.links, s.exercises);
         const w: Workout = {
           id: uid(),
@@ -371,7 +401,7 @@ export const useStore = create<State>()(
         if (!ex || !w0) return;
         // Nachträglich (abgeschlossene Einheit): Vorschlag aus der Zeit davor, Sätze gleich als erledigt
         const past = !!w0.finishedAt;
-        const sets = prefillSets(ex, past ? before(s.workouts, w0.startedAt) : s.workouts, past);
+        const sets = prefillSets(ex, past ? before(s.workouts, w0.startedAt) : s.workouts, past, !past && s.profile.autoWarmup ? s.profile : undefined);
         set({
           workouts: mapWorkout(s.workouts, workoutId, (w) => ({
             ...w,
@@ -401,8 +431,7 @@ export const useStore = create<State>()(
             mapEntry(w, ei, (e) => {
               const ex = s.exercises.find((x) => x.id === e.exerciseId);
               const work = Math.max(0, ...e.sets.filter((x) => !x.warmup).map((x) => x.weight));
-              const minW = ex?.equipment === 'Langhantel' ? s.profile.barWeight : 5;
-              const ws = warmupSets(work, ex?.increment ?? 2.5, minW).map((x) => ({ ...x, rir: null, done: false, warmup: true }));
+              const ws = warmupsFor(ex, work, s.profile.barWeight);
               return { ...e, sets: [...ws, ...e.sets.filter((x) => !x.warmup)] };
             }),
           ),
@@ -479,7 +508,7 @@ export const useStore = create<State>()(
         const w0 = s.workouts.find((w) => w.id === workoutId);
         if (!ex || !w0) return;
         const past = !!w0.finishedAt;
-        const fresh = prefillSets(ex, past ? before(s.workouts, w0.startedAt) : s.workouts, past);
+        const fresh = prefillSets(ex, past ? before(s.workouts, w0.startedAt) : s.workouts, past, !past && s.profile.autoWarmup ? s.profile : undefined);
         set({
           workouts: mapWorkout(s.workouts, workoutId, (w) =>
             mapEntry(w, ei, (e) => ({ ...e, exerciseId, sets: e.sets.some((x) => x.done) ? e.sets : fresh })),
@@ -497,6 +526,7 @@ export const useStore = create<State>()(
           };
         }),
       endProgram: () => set({ activeProgram: null }),
+      dismissReview: (weekKey) => set({ reviewDismissed: weekKey }),
 
       markArticleRead: (id) =>
         set((s) => (s.readArticles.includes(id) ? s : { readArticles: [...s.readArticles, id] })),
