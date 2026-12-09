@@ -147,7 +147,7 @@ export function BodyFatEstimator({
                   }}
                 >
                   <View style={{ width: 54, height: 86 }}>
-                    <Figure sex={sex} softness={lv.softness} color={on ? C.pink : '#5B6472'} />
+                    <Figure sex={sex} softness={lv.softness} color={on ? C.pink : C.muted} />
                   </View>
                   <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }}>{lv.range}</Text>
                   <Text style={{ color: C.muted, fontSize: 11 }}>{lv.title}</Text>

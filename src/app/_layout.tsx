@@ -4,11 +4,12 @@ import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { C } from '../components/ui';
 import { IS_PREVIEW } from '../lib/store';
+import { IS_DARK } from '../lib/theme';
 
 export default function RootLayout() {
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={IS_DARK ? 'light' : 'dark'} />
       {IS_PREVIEW && (
         <SafeAreaView edges={['top']} style={{ backgroundColor: '#B45309' }}>
           <View style={{ paddingVertical: 4, alignItems: 'center' }}>
@@ -42,6 +43,7 @@ export default function RootLayout() {
         <Stack.Screen name="progress" options={{ title: 'Fortschritt' }} />
         <Stack.Screen name="photos" options={{ title: 'Fortschrittsfotos' }} />
         <Stack.Screen name="calculator" options={{ title: '1RM-Rechner' }} />
+        <Stack.Screen name="year" options={{ title: 'Dein Jahr' }} />
       </Stack>
     </>
   );

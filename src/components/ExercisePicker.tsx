@@ -27,7 +27,7 @@ export function FilterRow<T extends string>({ options, value, onChange, color }:
             onPress={() => onChange(o.value)}
             style={[s.chip, { paddingVertical: 6 }, on && { backgroundColor: color, borderColor: color }]}
           >
-            <Text style={[s.chipText, { fontSize: 13 }, on && { color: '#071526' }]}>{o.label}</Text>
+            <Text style={[s.chipText, { fontSize: 13 }, on && { color: C.onAccent }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -120,7 +120,7 @@ export function ExercisePicker({ selected, onToggle }: { selected: string[]; onT
                     paddingVertical: 9,
                     paddingHorizontal: 10,
                     borderRadius: 12,
-                    backgroundColor: on ? '#10261C' : pressed ? C.cardAlt : 'transparent',
+                    backgroundColor: on ? C.accentDim : pressed ? C.cardAlt : 'transparent',
                   },
                 ]}
               >

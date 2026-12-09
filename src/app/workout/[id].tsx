@@ -11,6 +11,7 @@ import { clock, elapsed } from '../../lib/format';
 import { estimated1RM, fmt, suggestNext } from '../../lib/progression';
 import { platesPerSide } from '../../lib/stats';
 import { exerciseHistory, useStore } from '../../lib/store';
+import { useKeepScreenOn } from '../../lib/keepAwake';
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4];
 
@@ -39,7 +40,8 @@ function alternativesFor(ex: Exercise, all: Exercise[]) {
         nb += (b[m] ?? 0) ** 2;
       }
       const match = dot / Math.sqrt(na * nb || 1);
-      return { ...o, match: match * (o.type === ex.type ? 1 : 0.85) };
+      // Gleicher Übungstyp und Geräte, die es in jedem Gym gibt, werden bevorzugt
+      return { ...o, match: match * (o.type === ex.type ? 1 : 0.85) * (o.gym === 'spezial' ? 0.97 : 1) };
     })
     .sort((x, y) => y.match - x.match || Number(x.equipment === ex.equipment) - Number(y.equipment === ex.equipment))
     .slice(0, 6);
@@ -81,6 +83,8 @@ export default function WorkoutScreen() {
   const buzzed = useRef(false);
 
   const isActive = !!workout && !workout.finishedAt;
+  const big = isActive && profile.bigButtons;
+  useKeepScreenOn(isActive && profile.keepAwake);
 
   useEffect(() => {
     if (!isActive) return;
@@ -158,7 +162,15 @@ export default function WorkoutScreen() {
         {isActive ? (
           <View style={{ gap: 6 }}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <Muted style={{ fontSize: 13 }}>Fortschritt</Muted>
+              <View style={[s.row, { gap: 6 }]}>
+                <Muted style={{ fontSize: 13 }}>Fortschritt</Muted>
+                {profile.keepAwake && (
+                  <View style={[s.row, { gap: 3 }]}>
+                    <Ionicons name="sunny-outline" size={12} color={C.muted} />
+                    <Text style={{ color: C.muted, fontSize: 11 }}>Bildschirm bleibt an</Text>
+                  </View>
+                )}
+              </View>
               <Muted style={{ fontSize: 13 }}>
                 {doneSets} / {totalSets} Sätze
               </Muted>
@@ -236,8 +248,13 @@ export default function WorkoutScreen() {
 
               {swapFor === ei && (
                 <View style={{ backgroundColor: C.cardAlt, borderRadius: 12, padding: 10, gap: 6 }}>
-                  <Text style={{ color: C.blue, fontWeight: '700' }}>Gerät besetzt? Gleiche Muskeln, anderes Gerät:</Text>
-                  {alternatives.map((a) => (
+                  <Text style={{ color: C.blue, fontWeight: '700' }}>Gerät besetzt? Gleichwertige Alternativen:</Text>
+                  {alternatives.map((a) => {
+                    const aSug = suggestNext(
+                      exerciseHistory(workouts, a.id, workout.id).map((h) => h.sets),
+                      a,
+                    );
+                    return (
                     <Pressable
                       key={a.id}
                       onPress={() => {
@@ -249,12 +266,14 @@ export default function WorkoutScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={[s.text, { fontWeight: '600' }]}>{a.name}</Text>
                         <Text style={{ color: C.muted, fontSize: 12 }}>
-                          {a.equipment} · {Math.round(a.match * 100)} % ähnlich
+                          {a.equipment} · {a.gym === 'spezial' ? 'Spezialgerät' : 'in jedem Gym'} · {Math.round(a.match * 100)} % ähnlich
+                          {aSug ? ` · zuletzt → ${fmt(aSug.weight)} kg` : ''}
                         </Text>
                       </View>
                       <Ionicons name="swap-horizontal" size={18} color={C.blue} />
                     </Pressable>
-                  ))}
+                    );
+                  })}
                   <Muted style={{ fontSize: 12 }}>
                     {entry.sets.some((x) => x.done) ? 'Bereits abgehakte Sätze bleiben erhalten.' : 'Die Sätze werden passend zur neuen Übung vorausgefüllt.'}
                   </Muted>
@@ -297,6 +316,12 @@ export default function WorkoutScreen() {
 
               {isActive && (
                 <View style={[s.row, { gap: 8, flexWrap: 'wrap' }]}>
+                  {!entry.sets.some((x) => x.done) && (
+                    <Pressable style={[styles.pill, swapFor === ei && { borderColor: C.blue }]} onPress={() => setSwapFor(swapFor === ei ? null : ei)}>
+                      <Ionicons name="swap-horizontal" size={14} color={C.blue} />
+                      <Text style={styles.pillText}>Gerät besetzt?</Text>
+                    </Pressable>
+                  )}
                   {ex.type === 'compound' && workWeight > 0 && !hasWarmups && (
                     <Pressable style={styles.pill} onPress={() => addWarmups(workout.id, ei)}>
                       <Ionicons name="thermometer-outline" size={14} color={C.warn} />
@@ -321,35 +346,35 @@ export default function WorkoutScreen() {
                 <Text style={[s.label, { flex: 1.5, textAlign: 'center' }]}>kg</Text>
                 <Text style={[s.label, { flex: 1, textAlign: 'center' }]}>Wdh.</Text>
                 <Text style={[s.label, { width: 116 }]}>{editing === ei ? '' : 'RIR'}</Text>
-                <View style={{ width: 38 }} />
+                <View style={{ width: big ? 50 : 38 }} />
               </View>
               {entry.sets.map((set, si) => {
                 const label = set.warmup ? 'W' : String(++workIdx);
                 return (
                   <View key={si} style={[s.row, { gap: 6, opacity: set.done ? 0.6 : 1 }]}>
                     <Pressable
-                      style={{ width: 24, height: 36, justifyContent: 'center' }}
+                      style={{ width: 24, height: big ? 48 : 36, justifyContent: 'center' }}
                       accessibilityLabel={`Satz ${si + 1} Aufwärmsatz umschalten`}
                       onPress={() => updateSet(workout.id, ei, si, { warmup: !set.warmup })}
                       onLongPress={() => removeSet(workout.id, ei, si)}
                     >
                       <Text style={{ color: set.warmup ? C.warn : C.muted, fontWeight: '800', fontSize: 16 }}>{label}</Text>
                     </Pressable>
-                    <NumInput value={set.weight} onChange={(v) => updateSet(workout.id, ei, si, { weight: v })} decimal />
-                    <NumInput value={set.reps} onChange={(v) => updateSet(workout.id, ei, si, { reps: Math.round(v) })} />
+                    <NumInput value={set.weight} onChange={(v) => updateSet(workout.id, ei, si, { weight: v })} decimal big={big} />
+                    <NumInput value={set.reps} onChange={(v) => updateSet(workout.id, ei, si, { reps: Math.round(v) })} big={big} />
                     {editing === ei ? (
                       <Pressable
                         accessibilityLabel={`Satz ${si + 1} entfernen`}
                         onPress={() => removeSet(workout.id, ei, si)}
                         style={{
                           width: 116,
-                          height: 34,
+                          height: big ? 46 : 34,
                           borderRadius: 9,
                           flexDirection: 'row',
                           gap: 4,
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: '#3A1517',
+                          backgroundColor: C.dangerDim,
                           borderWidth: 1,
                           borderColor: C.danger,
                         }}
@@ -366,14 +391,14 @@ export default function WorkoutScreen() {
                           onPress={() => updateSet(workout.id, ei, si, { rir: set.rir === r ? null : r })}
                           style={{
                             width: 22,
-                            height: 32,
+                            height: big ? 46 : 32,
                             borderRadius: 7,
                             alignItems: 'center',
                             justifyContent: 'center',
                             backgroundColor: set.rir === r ? C.blue : C.cardAlt,
                           }}
                         >
-                          <Text style={{ color: set.rir === r ? '#071526' : C.muted, fontWeight: '700', fontSize: 12 }}>{r === 4 ? '4+' : r}</Text>
+                          <Text style={{ color: set.rir === r ? C.onAccent : C.muted, fontWeight: '700', fontSize: big ? 14 : 12 }}>{r === 4 ? '4+' : r}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -389,9 +414,9 @@ export default function WorkoutScreen() {
                         if (nowDone && isActive && lastInGroup) startRest(set.warmup ? 60 : restSeconds(ex));
                       }}
                       style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 11,
+                        width: big ? 50 : 38,
+                        height: big ? 50 : 38,
+                        borderRadius: big ? 14 : 11,
                         alignItems: 'center',
                         justifyContent: 'center',
                         backgroundColor: set.done ? C.accent : C.cardAlt,
@@ -399,16 +424,16 @@ export default function WorkoutScreen() {
                         borderColor: set.done ? C.accent : C.border,
                       }}
                     >
-                      <Ionicons name="checkmark" size={20} color={set.done ? '#04140C' : C.muted} />
+                      <Ionicons name="checkmark" size={big ? 28 : 20} color={set.done ? C.onAccent : C.muted} />
                     </Pressable>
                   </View>
                 );
               })}
               <View style={[s.row, { justifyContent: 'space-between' }]}>
                 <View style={[s.row, { gap: 16 }]}>
-                  <Pressable onPress={() => addSet(workout.id, ei)} hitSlop={8} style={s.row}>
-                    <Ionicons name="add-circle-outline" size={18} color={C.blue} />
-                    <Text style={{ color: C.blue, fontWeight: '600' }}>Satz</Text>
+                  <Pressable onPress={() => addSet(workout.id, ei)} hitSlop={8} style={[s.row, big && styles.bigLink]}>
+                    <Ionicons name="add-circle-outline" size={big ? 22 : 18} color={C.blue} />
+                    <Text style={{ color: C.blue, fontWeight: '700', fontSize: big ? 16 : 14 }}>Satz</Text>
                   </Pressable>
                   {entry.sets.length > 0 && (
                     <Pressable onPress={() => setEditing(editing === ei ? null : ei)} hitSlop={8} style={s.row}>
@@ -515,13 +540,13 @@ export default function WorkoutScreen() {
               />
             </View>
           </View>
-          <Pressable style={styles.restBtn} onPress={() => setRestEnd((r) => (r ? r - 15000 : r))}>
+          <Pressable style={[styles.restBtn, big && styles.restBtnBig]} onPress={() => setRestEnd((r) => (r ? r - 15000 : r))}>
             <Text style={styles.restBtnText}>−15</Text>
           </Pressable>
-          <Pressable style={styles.restBtn} onPress={() => setRestEnd((r) => (r ? r + 15000 : r))}>
+          <Pressable style={[styles.restBtn, big && styles.restBtnBig]} onPress={() => setRestEnd((r) => (r ? r + 15000 : r))}>
             <Text style={styles.restBtnText}>+15</Text>
           </Pressable>
-          <Pressable style={styles.restBtn} onPress={() => setRestEnd(null)} accessibilityLabel="Pause beenden">
+          <Pressable style={[styles.restBtn, big && styles.restBtnBig]} onPress={() => setRestEnd(null)} accessibilityLabel="Pause beenden">
             <Ionicons name="close" size={18} color={C.text} />
           </Pressable>
         </View>
@@ -560,7 +585,7 @@ function PlateView({ total, bar }: { total: number; bar: number }) {
   );
 }
 
-function NumInput({ value, onChange, decimal }: { value: number; onChange: (v: number) => void; decimal?: boolean }) {
+function NumInput({ value, onChange, decimal, big }: { value: number; onChange: (v: number) => void; decimal?: boolean; big?: boolean }) {
   const [text, setText] = useState(value ? fmt(value) : '');
   const [focused, setFocused] = useState(false);
   const shown = focused ? text : value ? fmt(value) : '';
@@ -586,9 +611,9 @@ function NumInput({ value, onChange, decimal }: { value: number; onChange: (v: n
         backgroundColor: C.cardAlt,
         color: C.text,
         borderRadius: 10,
-        paddingVertical: 9,
+        paddingVertical: big ? 12 : 9,
         paddingHorizontal: 2,
-        fontSize: 16,
+        fontSize: big ? 20 : 16,
         fontWeight: '700',
         textAlign: 'center',
       }}
@@ -622,7 +647,7 @@ const styles = {
     padding: 14,
     borderWidth: 1,
     borderColor: C.border,
-    shadowColor: '#000',
+    shadowColor: C.shadow,
     shadowOpacity: 0.4,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -639,4 +664,6 @@ const styles = {
     justifyContent: 'center' as const,
   },
   restBtnText: { color: C.text, fontWeight: '700' as const, fontSize: 13 },
+  restBtnBig: { width: 54, height: 50, borderRadius: 14 },
+  bigLink: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.cardAlt },
 };

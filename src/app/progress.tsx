@@ -8,6 +8,8 @@ import { achievements, bestByExercise, LEVELS, periodReport, STANDARD_GROUPS, ST
 import { fmt } from '../lib/progression';
 import { startOfWeek, VOLUME_TARGET } from '../lib/stats';
 import { useStore } from '../lib/store';
+import { goalStreak, LEVEL_NAMES, LEVEL_POINTS, levelFor, longestWeekStreak, POINTS, totalPoints } from '../lib/motivation';
+import { weekStreak } from '../lib/stats';
 
 type Tab = 'bericht' | 'rekorde' | 'standards' | 'erfolge';
 const LEVEL_COLORS = [C.muted, C.accent2, C.accent, C.blue, C.purple, C.warn];
@@ -29,7 +31,7 @@ function Delta({ now, before, unit = '', invert }: { now: number; before: number
 }
 
 export default function ProgressScreen() {
-  const params = useLocalSearchParams<{ tab?: Tab }>();
+  const params = useLocalSearchParams<{ tab?: Tab; week?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab ?? 'bericht');
   const [stdGroup, setStdGroup] = useState<'alle' | StandardGroup>('alle');
   const { workouts, exercises, profile, measurements } = useStore();
@@ -44,12 +46,12 @@ export default function ProgressScreen() {
           { value: 'bericht' as const, label: 'Bericht' },
           { value: 'rekorde' as const, label: 'Rekorde' },
           { value: 'standards' as const, label: 'Kraftstandards' },
-          { value: 'erfolge' as const, label: 'Erfolge' },
+          { value: 'erfolge' as const, label: 'Abzeichen & Level' },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'bericht' && <ReportView />}
+      {tab === 'bericht' && <ReportView week={params.week} />}
       {tab === 'rekorde' && (
         <Card>
           <CardTitle icon="trophy" title="Persönliche Rekorde" color={C.warn} />
@@ -180,49 +182,20 @@ export default function ProgressScreen() {
           </Muted>
         </>
       )}
-      {tab === 'erfolge' && (
-        <Card>
-          <CardTitle icon="ribbon" title="Erfolge" color={C.accent} />
-          {(() => {
-            const list = achievements(workouts, bests, bw);
-            return (
-              <>
-                <Muted style={{ fontSize: 13 }}>
-                  {list.filter((a) => a.done).length} von {list.length} freigeschaltet
-                </Muted>
-                {list
-                  .sort((a, b) => Number(b.done) - Number(a.done) || b.progress - a.progress)
-                  .map((a) => (
-                    <View key={a.id} style={[s.row, { backgroundColor: C.cardAlt, borderRadius: 14, padding: 12, opacity: a.done ? 1 : 0.75 }]}>
-                      <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: a.done ? C.warn + '33' : C.border }}>
-                        <Ionicons name={a.icon as IconName} size={20} color={a.done ? C.warn : C.muted} />
-                      </View>
-                      <View style={{ flex: 1, gap: 4 }}>
-                        <Text style={[s.text, { fontWeight: '700' }]}>
-                          {a.title} {a.done ? '✓' : ''}
-                        </Text>
-                        <Muted style={{ fontSize: 12 }}>{a.text}</Muted>
-                        {!a.done && (
-                          <View style={{ height: 5, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden' }}>
-                            <View style={{ height: '100%', width: `${Math.round(a.progress * 100)}%`, backgroundColor: C.accent }} />
-                          </View>
-                        )}
-                      </View>
-                    </View>
-                  ))}
-              </>
-            );
-          })()}
-        </Card>
-      )}
+      {tab === 'erfolge' && <BadgesView bw={bw} />}
     </ScrollView>
   );
 }
 
-function ReportView() {
+function ReportView({ week }: { week?: string }) {
   const { workouts, exercises, measurements } = useStore();
   const [kind, setKind] = useState<'week' | 'month'>('week');
-  const [back, setBack] = useState(0);
+  const [back, setBack] = useState(() => {
+    if (!week) return 0;
+    const [y, m, d] = week.split('-').map(Number);
+    const k = Math.round((+startOfWeek() - +new Date(y, m - 1, d)) / (7 * 86400000));
+    return Number.isFinite(k) && k > 0 ? k : 0;
+  });
 
   const range = (k: number) => {
     if (kind === 'week') {
@@ -368,5 +341,118 @@ function Balance({ r }: { r: Report }) {
       {bar(r.upperLower.upper, r.upperLower.lower, 'Oberkörper', 'Beine', C.accent2, C.accent)}
       <Muted style={{ fontSize: 12 }}>Ein ausgewogenes Verhältnis von Drücken und Ziehen ist gut für gesunde Schultern.</Muted>
     </Card>
+  );
+}
+
+function BadgesView({ bw }: { bw?: number }) {
+  const { workouts, profile } = useStore();
+  const bests = useMemo(() => bestByExercise(workouts), [workouts]);
+  const list = useMemo(() => achievements(workouts, bests, bw, profile.sessionsPerWeek), [workouts, bests, bw, profile.sessionsPerWeek]);
+  const lv = useMemo(() => levelFor(totalPoints(workouts)), [workouts]);
+  const streak = weekStreak(workouts);
+  const best = longestWeekStreak(workouts);
+  const goalRun = goalStreak(workouts, profile.sessionsPerWeek);
+  const groups = ['Training', 'Serien', 'Rekorde', 'Kraft', 'Besonderes'] as const;
+  return (
+    <>
+      <Card>
+        <CardTitle icon="podium" title={`Level ${lv.level + 1}: ${lv.name}`} color={C.accent} />
+        <View style={{ height: 10, borderRadius: 5, backgroundColor: C.cardAlt, overflow: 'hidden' }}>
+          <View style={{ height: '100%', width: `${Math.round(lv.progress * 100)}%`, backgroundColor: C.accent }} />
+        </View>
+        <Muted style={{ fontSize: 13 }}>
+          {lv.points.toLocaleString('de-DE')} Punkte
+          {lv.next != null ? ` · noch ${(lv.next - lv.points).toLocaleString('de-DE')} bis „${lv.nextName}“` : ' · höchstes Level!'}
+        </Muted>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {LEVEL_NAMES.map((n, i) => {
+            const reached = i <= lv.level;
+            return (
+              <View
+                key={n}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                  backgroundColor: i === lv.level ? C.accent : reached ? C.accentDim : C.cardAlt,
+                }}
+              >
+                <Text style={{ color: i === lv.level ? C.onAccent : reached ? C.text : C.muted, fontSize: 12, fontWeight: '700' }}>
+                  {n} · {LEVEL_POINTS[i].toLocaleString('de-DE')}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+        <Muted style={{ fontSize: 12 }}>
+          So gibt es Punkte: {POINTS.workout} pro Training, {POINTS.set} pro Arbeitssatz, {POINTS.pr} pro neuem Rekord.
+        </Muted>
+      </Card>
+
+      <Card>
+        <CardTitle icon="flame" title="Serien" color={C.warn} />
+        <View style={s.row}>
+          <Stat label="Aktuell" value={String(streak)} unit={streak === 1 ? 'Woche' : 'Wochen'} small color={streak ? C.warn : undefined} />
+          <Stat label="Rekord" value={String(best)} unit={best === 1 ? 'Woche' : 'Wochen'} small />
+          <Stat label="Wochenziel" value={String(goalRun)} unit="× in Folge" small />
+        </View>
+        <Muted style={{ fontSize: 12 }}>
+          Eine Woche zählt, sobald du mindestens einmal trainiert hast. Beim Wochenziel zählen nur Wochen mit {profile.sessionsPerWeek} oder mehr Einheiten.
+        </Muted>
+      </Card>
+
+      <Muted style={{ fontSize: 13 }}>
+        {list.filter((a) => a.done).length} von {list.length} Abzeichen freigeschaltet
+      </Muted>
+      {groups.map((g) => (
+        <Card key={g}>
+          <Text style={s.h}>{g}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {list
+              .filter((a) => a.group === g)
+              .map((a) => (
+                <View
+                  key={a.id}
+                  style={{
+                    width: '31%',
+                    flexGrow: 1,
+                    backgroundColor: C.cardAlt,
+                    borderRadius: 14,
+                    padding: 10,
+                    alignItems: 'center',
+                    gap: 4,
+                    borderWidth: 1,
+                    borderColor: a.done ? C.warn + '88' : 'transparent',
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: a.done ? C.warn + '33' : C.border,
+                    }}
+                  >
+                    <Ionicons name={a.icon as IconName} size={22} color={a.done ? C.warn : C.muted} />
+                  </View>
+                  <Text style={{ color: a.done ? C.text : C.muted, fontWeight: '700', fontSize: 13, textAlign: 'center' }} numberOfLines={2}>
+                    {a.title}
+                  </Text>
+                  <Text style={{ color: C.muted, fontSize: 11, textAlign: 'center' }} numberOfLines={3}>
+                    {a.text}
+                  </Text>
+                  {!a.done && (
+                    <View style={{ height: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: C.border, overflow: 'hidden' }}>
+                      <View style={{ height: '100%', width: `${Math.round(a.progress * 100)}%`, backgroundColor: C.accent }} />
+                    </View>
+                  )}
+                </View>
+              ))}
+          </View>
+        </Card>
+      ))}
+    </>
   );
 }

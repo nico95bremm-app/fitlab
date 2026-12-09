@@ -246,6 +246,44 @@ export const DEFAULT_PLANS: PlanTemplate[] = [
   { id: 'lower', name: 'Unterkörper', exerciseIds: ['squat', 'rdl', 'legpress', 'leg-curl', 'calf'] },
 ];
 
+/** Warum ein Programm funktioniert – kurz und verständlich (Anzeige in „Programme“). */
+export const PROGRAM_WHY: Record<string, string[]> = {
+  'Einsteiger Ganzkörper': [
+    'Jeder Muskel wird 3× pro Woche trainiert. Gerade am Anfang lernst du Bewegungen durch häufiges Üben am schnellsten.',
+    'Wenige Übungen pro Einheit, überwiegend Maschinen: sicher, schnell eingestellt und gut steigerbar.',
+    'Zwei Einheiten (A/B) im Wechsel sorgen für Abwechslung, ohne kompliziert zu werden.',
+  ],
+  'Einsteiger Ober-/Unterkörper 4×': [
+    'Jeder Muskel kommt 2× pro Woche dran – das gilt in Studien als guter Standard für Muskelaufbau.',
+    'Pro Einheit nur eine Körperhälfte: kürzere, fokussierte Trainings, und der andere Teil kann sich erholen.',
+    'Nur zwei verschiedene Einheiten: du wiederholst sie oft und siehst deinen Fortschritt sofort.',
+  ],
+  'Ober-/Unterkörper Einsteiger': [
+    'Nur 3 Termine pro Woche, trotzdem kommt jeder Bereich regelmäßig dran (im Wechsel O-U-O, dann U-O-U).',
+    'Ein sanfter Einstieg ins Split-Training, bevor du auf 4 Tage gehst.',
+  ],
+  'Maschinen-Ganzkörper': [
+    'Maschinen führen die Bewegung – du kannst dich ganz auf Anstrengung und Gewicht konzentrieren.',
+    'Freie Gewichte und Maschinen bringen beim Muskelaufbau ähnliche Ergebnisse (Haugen et al. 2023).',
+  ],
+  'Ganzkörper 2× (wenig Zeit)': [
+    'Auch mit 2 Einheiten pro Woche baust du spürbar Muskeln auf, wenn jede Einheit alle großen Muskeln trifft.',
+    'Ideal, wenn der Kalender voll ist: lieber 2× regelmäßig als 4× geplant und oft ausgefallen.',
+  ],
+  'Kurzhantel-Ganzkörper': ['Kurzhanteln trainieren jede Seite einzeln und brauchen kaum Platz – perfekt für kleine Studios.'],
+  'Maschinen Ober-/Unterkörper': ['Jeder Muskel 2× pro Woche, komplett an Maschinen: kein Warten an der Langhantel, leicht zu steigern.'],
+  'Maschinen Push / Pull / Beine': ['Drücken, Ziehen und Beine an getrennten Tagen: übersichtlich und gut für 3 feste Termine.'],
+  'Oberkörper / Unterkörper / Ganzkörper': ['Mit dem Ganzkörper-Tag zum Wochenende trifft jeder Muskel 2× pro Woche – bei nur 3 Einheiten.'],
+  'Maschinen Ober / Unter / Ganzkörper': ['Das gleiche Prinzip an Maschinen: 3 Einheiten, jeder Muskel 2× pro Woche.'],
+  'Po & Beine Fokus': ['Mehr Sätze für Po und Beine, der Oberkörper wird mit weniger Volumen gehalten.'],
+  'Oberkörper / Unterkörper': ['Jeder Muskel 2× pro Woche mit mehr Volumen und freien Gewichten – der nächste Schritt nach dem Einstieg.'],
+  'Push / Pull / Beine': ['Viel Volumen pro Muskelgruppe – sinnvoll, wenn Ganzkörper oder Ober/Unter nicht mehr reicht.'],
+  'Kraft & Masse (Grundübungen)': ['Schwere Grundübungen zuerst, solange du frisch bist – gut für Maximalkraft.'],
+  'Bro-Split (5×)': ['Ein Muskel pro Tag mit vielen Sätzen. Nur 1× pro Woche je Muskel – eher als Abwechslung gedacht.'],
+  'Ganzkörper Freihantel': ['Die großen Grundübungen 3× pro Woche, für alle mit sicherer Technik an der Langhantel.'],
+  'Ober-/Unterkörper + PPL (5×)': ['Viel Abwechslung und Volumen für Erfahrene mit Zeit für 5 Einheiten.'],
+};
+
 /** Vorlagen, die man mit einem Tipp als eigene Pläne übernehmen kann. */
 export interface ProgramTemplate {
   name: string;
@@ -388,6 +426,19 @@ export const PLAN_LIBRARY: ProgramTemplate[] = [
     plans: [
       { id: 'db-a', name: 'Kurzhantel A', exerciseIds: ['goblet-squat', 'db-bench', 'db-row', 'db-ohp', 'curl', 'db-kickback'], links: [4] },
       { id: 'db-b', name: 'Kurzhantel B', exerciseIds: ['split-squat', 'incline-db', 'db-row', 'lunge', 'lateral', 'db-rear-delt'], links: [4] },
+    ],
+  },
+  {
+    name: 'Einsteiger Ober-/Unterkörper 4×',
+    description: 'Zwei feste Einheiten im Wechsel: Oberkörper und Unterkörper, je 2× pro Woche. Überwiegend Maschinen, leicht zu lernen.',
+    level: 'Einsteiger',
+    equipment: 'Gemischt',
+    perWeek: 4,
+    weeks: 8,
+    schedule: ['O', 'U', '', 'O', 'U', '', ''],
+    plans: [
+      { id: 'ule4-o', name: 'Oberkörper', exerciseIds: ['chest-press', 'pulldown-machine', 'machine-ohp', 'seated-row-machine', 'lateral', 'pushdown', 'curl'], links: [5] },
+      { id: 'ule4-u', name: 'Unterkörper', exerciseIds: ['legpress', 'leg-curl', 'leg-ext', 'hip-thrust-machine', 'calf', 'cable-crunch'] },
     ],
   },
   {

@@ -72,7 +72,7 @@ export function WhenEditor({
             onPress={() => setDaysAgo(q.n)}
             style={[s.chip, daysAgo === q.n && { backgroundColor: C.accent, borderColor: C.accent }]}
           >
-            <Text style={[s.chipText, daysAgo === q.n && { color: '#04140C' }]}>{q.label}</Text>
+            <Text style={[s.chipText, daysAgo === q.n && { color: C.onAccent }]}>{q.label}</Text>
           </Pressable>
         ))}
         <Pressable onPress={() => setDaysAgo(daysAgo + 7)} style={s.chip}>

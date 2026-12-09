@@ -62,7 +62,7 @@ export function ConfirmSheet({
               onPress={onConfirm}
               style={({ pressed }) => ({ flex: 1, paddingVertical: 13, borderRadius: 14, backgroundColor: color, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}
             >
-              <Text style={{ color: '#04140C', fontWeight: '800', fontSize: 16 }}>{confirmText}</Text>
+              <Text style={{ color: C.onAccent, fontWeight: '800', fontSize: 16 }}>{confirmText}</Text>
             </Pressable>
           </View>
         </Pressable>

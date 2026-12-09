@@ -74,7 +74,7 @@ export default function ExercisesScreen() {
               <View style={s.row}>
                 <Text style={[s.text, { fontWeight: '600', flexShrink: 1 }]}>{e.name}</Text>
                 {gymLevel(e) === 'spezial' && (
-                  <View style={{ backgroundColor: '#2A2140', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
+                  <View style={{ backgroundColor: C.purple + '26', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
                     <Text style={{ color: C.purple, fontSize: 11, fontWeight: '700' }}>★ {GYM_LEVEL_LABEL.spezial}</Text>
                   </View>
                 )}

@@ -187,7 +187,7 @@ export default function ExerciseScreen() {
                 onPress={() => patch({ activation: undefined, secondary: on ? draft.secondary!.filter((x) => x !== m) : [...(draft.secondary ?? []), m] })}
                 style={[s.chip, on && { backgroundColor: C.blue, borderColor: C.blue }]}
               >
-                <Text style={[s.chipText, on && { color: '#071526' }]}>{m}</Text>
+                <Text style={[s.chipText, on && { color: C.onAccent }]}>{m}</Text>
               </Pressable>
             );
           })}
