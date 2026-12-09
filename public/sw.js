@@ -18,6 +18,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;
   // Die Vorschau unter /fitlab/vorschau/ hat ihren eigenen Offline-Speicher
   if (req.url.startsWith(BASE + 'vorschau/')) return;
+  // Neue Artikel immer frisch aus dem Netz (die App speichert sie selbst für offline)
+  if (new URL(req.url).pathname.endsWith('/news.json')) return;
   if (req.mode === 'navigate') {
     // Jede Seite der App ist dieselbe index.html (der Rest passiert in der App).
     // So gibt es nie die 404-Antwort von GitHub Pages bei Unterseiten.

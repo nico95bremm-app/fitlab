@@ -63,7 +63,7 @@ const list = (d, rel = '') =>
   fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? list(path.join(d, e.name), rel + e.name + '/') : [rel + e.name],
   );
-const precache = list(dir).filter((f) => !/^(404\.html|index\.html|sw\.js|\.nojekyll|metadata\.json)$/.test(f) && !/(FontAwesome|Material|Feather|Zocial|EvilIcons|Octicons|Fontisto|Entypo|Foundation|SimpleLineIcons|AntDesign)/.test(f));
+const precache = list(dir).filter((f) => !/^(404\.html|index\.html|sw\.js|\.nojekyll|metadata\.json|news\.json)$/.test(f) && !/(FontAwesome|Material|Feather|Zocial|EvilIcons|Octicons|Fontisto|Entypo|Foundation|SimpleLineIcons|AntDesign)/.test(f));
 const swPath = path.join(dir, 'sw.js');
 fs.writeFileSync(
   swPath,

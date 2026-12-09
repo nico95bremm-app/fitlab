@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { C, Chips, Hero, Muted, s } from '../../components/ui';
-import { ARTICLES, CATEGORY_COLOR, type Article } from '../../data/articles';
+import { CATEGORY_COLOR, type Article } from '../../data/articles';
+import { useArticles } from '../../lib/news';
 import { useStore } from '../../lib/store';
 
 const CATEGORIES: (Article['category'] | 'Alle' | 'Ungelesen')[] = [
@@ -21,6 +22,7 @@ const CATEGORIES: (Article['category'] | 'Alle' | 'Ungelesen')[] = [
 export default function WissenScreen() {
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>('Alle');
   const read = useStore((st) => st.readArticles);
+  const ARTICLES = useArticles();
   const unread = ARTICLES.filter((a) => !read.includes(a.id));
   const featured = unread[0];
   const list = ARTICLES.filter((a) => (cat === 'Alle' ? true : cat === 'Ungelesen' ? !read.includes(a.id) : a.category === cat)).sort((a, b) =>
@@ -51,7 +53,7 @@ export default function WissenScreen() {
       ) : (
         <Hero colors={['#6366F1', '#A78BFA']}>
           <Text style={[s.heroTitle, { color: '#fff' }]}>Alles gelesen 🎓</Text>
-          <Text style={{ color: '#FFFFFFDD' }}>Du kennst alle {ARTICLES.length} Studien-Karten. Neue kommen mit den nächsten Updates.</Text>
+          <Text style={{ color: '#FFFFFFDD' }}>Du kennst alle {ARTICLES.length} Studien-Karten. Neue Artikel lädt die App automatisch, sobald es welche gibt.</Text>
         </Hero>
       )}
 

@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { ARTICLES, CATEGORY_COLOR } from '../data/articles';
+import { CATEGORY_COLOR } from '../data/articles';
+import { useArticles } from '../lib/news';
 import { useStore } from '../lib/store';
 import { C, Card, CardTitle, s } from './ui';
 
 /** Neueste Wissens-News auf der Startseite: ungelesene zuerst, dann nach Datum. */
 export function NewsCard({ count = 3 }: { count?: number }) {
   const read = useStore((st) => st.readArticles);
+  const ARTICLES = useArticles();
   const unread = ARTICLES.filter((a) => !read.includes(a.id)).length;
   const list = [...ARTICLES]
     .map((a, i) => ({ a, i }))
